@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Briefcase,
   CalendarClock,
   ChevronDown,
   Compass,
   LayoutDashboard,
   LogOut,
   MessageCircle,
-  PartyPopper,
   ReceiptText,
   Search,
   ShoppingBag,
@@ -35,30 +33,6 @@ function NavItem({ icon: Icon, label, active, badge = 0, onClick }) {
       </span>
       <span className="hidden xl:inline">{label}</span>
     </button>
-  );
-}
-
-function RoleSwitch() {
-  const { role, switchRole } = useApp();
-  const opts = [
-    { id: 'cliente', label: 'Cliente', icon: PartyPopper },
-    { id: 'proveedor', label: 'Proveedor', icon: Briefcase },
-  ];
-  return (
-    <div className="flex rounded-full border border-white/10 bg-white/5 p-1" title="Cambia de rol para probar la app">
-      {opts.map(({ id, label, icon: Icon }) => (
-        <button
-          key={id}
-          onClick={() => switchRole(id)}
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-            role === id ? 'bg-gold text-white shadow' : 'text-cream/60 hover:text-cream'
-          }`}
-        >
-          <Icon className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">{label}</span>
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -207,35 +181,38 @@ function EventBar() {
 export default function Header() {
   const { user, role, view, setView, cartCount, unreadCount, setAuthModal } = useApp();
   const isClient = role === 'cliente';
+  const isProvider = role === 'proveedor';
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-ink/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6 md:flex-nowrap">
-        <button onClick={() => setView(isClient ? 'explore' : 'provider')} className="flex shrink-0 items-baseline gap-1">
+        <button onClick={() => setView(isProvider ? 'provider' : 'explore')} className="flex shrink-0 items-baseline gap-1">
           <span className="font-serif text-2xl font-semibold tracking-tight text-cream sm:text-[1.7rem]">Planify</span>
           <span className="h-1.5 w-1.5 rounded-full bg-gold-soft" />
         </button>
 
-        {isClient && <SearchBar className="mx-2 hidden max-w-md flex-1 md:flex" />}
+        {!isProvider && <SearchBar className="mx-2 hidden max-w-md flex-1 md:flex" />}
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
-          {/* Sin sesión se puede probar cualquier rol; con sesión, el rol lo define la cuenta */}
-          {!user && <RoleSwitch />}
           <nav className="flex items-center">
-            {isClient ? (
+            {isProvider ? (
+              <NavItem icon={LayoutDashboard} label="Mi panel" active={view === 'provider'} onClick={() => setView('provider')} />
+            ) : (
               <>
                 <NavItem icon={Compass} label="Explorar" active={view === 'explore'} onClick={() => setView('explore')} />
-                <NavItem icon={MessageCircle} label="Mensajes" badge={unreadCount} active={view === 'chat'} onClick={() => setView('chat')} />
-                <NavItem
-                  icon={ShoppingBag}
-                  label="Carrito"
-                  badge={cartCount}
-                  active={['cart', 'checkout', 'confirmation'].includes(view)}
-                  onClick={() => setView('cart')}
-                />
+                {isClient && (
+                  <>
+                    <NavItem icon={MessageCircle} label="Mensajes" badge={unreadCount} active={view === 'chat'} onClick={() => setView('chat')} />
+                    <NavItem
+                      icon={ShoppingBag}
+                      label="Carrito"
+                      badge={cartCount}
+                      active={['cart', 'checkout', 'confirmation'].includes(view)}
+                      onClick={() => setView('cart')}
+                    />
+                  </>
+                )}
               </>
-            ) : (
-              <NavItem icon={LayoutDashboard} label="Mi panel" active={view === 'provider'} onClick={() => setView('provider')} />
             )}
           </nav>
           {user ? (
@@ -252,12 +229,12 @@ export default function Header() {
           )}
         </div>
       </div>
-      {isClient && (
+      {!isProvider && (
         <>
           <div className="px-4 pb-3 md:hidden">
             <SearchBar className="flex" />
           </div>
-          <EventBar />
+          {isClient && <EventBar />}
         </>
       )}
     </header>

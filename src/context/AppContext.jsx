@@ -22,15 +22,17 @@ export const PLATFORM_FEE_RATE = 0.04;
 
 // Vistas que puede abrir cada rol; la primera es su inicio
 export const ROLE_VIEWS = {
+  invitado: ['explore'],
   cliente: ['explore', 'budget', 'cart', 'checkout', 'confirmation', 'reservations', 'agenda', 'chat'],
   proveedor: ['provider'],
 };
 
 export function AppProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [role, setRole] = useState('cliente');
+  const [role, setRole] = useState('invitado'); // invitado | cliente | proveedor
   const [view, setView] = useState('explore');
   const [authModal, setAuthModal] = useState(null); // null | 'login' | 'register'
+  const [pendingServiceId, setPendingServiceId] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [toasts, setToasts] = useState([]);
 
@@ -92,22 +94,33 @@ export function AppProvider({ children }) {
     setView(newUser.role === 'proveedor' ? 'provider' : 'explore');
     setAuthModal(null);
     toast(`¡Bienvenido/a, ${newUser.name.split(' ')[0]}!`);
+    // Completa el "agregar al carrito" que pidió iniciar sesión
+    if (pendingServiceId && newUser.role === 'cliente' && !cart.some((i) => i.serviceId === pendingServiceId)) {
+      setCart((c) => [...c, { serviceId: pendingServiceId, qty: defaultQty(getService(pendingServiceId)) }]);
+    }
+    setPendingServiceId(null);
   };
 
   const logout = () => {
     setUser(null);
-    setRole('cliente');
+    setRole('invitado');
     setView('explore');
     toast('Sesión cerrada', 'info');
   };
 
-  const switchRole = (r) => {
-    setRole(r);
-    setView(r === 'proveedor' ? 'provider' : 'explore');
+  const askLogin = (message) => {
+    setDetailId(null);
+    setAuthModal('login');
+    toast(message, 'info');
   };
 
   // ---------- Carrito ----------
   const addToCart = (serviceId) => {
+    if (!user) {
+      setPendingServiceId(serviceId);
+      askLogin('Inicia sesión para agregar servicios al carrito');
+      return;
+    }
     const service = getService(serviceId);
     if (cart.some((i) => i.serviceId === serviceId)) {
       toast(`${service.name} ya está en tu carrito`, 'info');
@@ -302,6 +315,7 @@ export function AppProvider({ children }) {
   };
 
   const openChat = (serviceId) => {
+    if (!user) return askLogin('Inicia sesión para chatear con el proveedor');
     const existing = conversations.find((c) => c.serviceId === serviceId);
     let convId = existing?.id;
     if (!existing) {
@@ -413,7 +427,7 @@ export function AppProvider({ children }) {
 
   const value = {
     user, role, view, setView, authModal, setAuthModal, detailId, setDetailId, toasts, toast,
-    login, logout, switchRole,
+    login, logout,
     services, getService, search, setSearch, event, setEvent, defaultQty,
     cart, cartItems, cartCount: cart.length, addToCart, updateQty, removeFromCart, swapCartItem, totals, coupon, setCoupon, applyCoupon,
     unavailableItems, budget, setBudget, budgetStatus,

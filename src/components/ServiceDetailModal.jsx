@@ -70,7 +70,7 @@ function ReviewList({ service }) {
 
 export default function ServiceDetailModal() {
   const { detailId, setDetailId, getService, event, addToCart, openChat, setView, role } = useApp();
-  const isClient = role === 'cliente';
+  const isClient = role !== 'proveedor';
   const [photo, setPhoto] = useState(0);
   useEffect(() => setPhoto(0), [detailId]);
   const service = detailId ? getService(detailId) : null;

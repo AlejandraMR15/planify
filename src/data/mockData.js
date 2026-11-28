@@ -10,7 +10,7 @@ export const CATEGORIES = [
 
 export const getCategory = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES[0];
 
-export const CITIES = ['Bogotá', 'Medellín', 'Cali', 'Barranquilla', 'Cartagena', 'Bucaramanga', 'Santa Marta', 'Pereira'];
+export { CITIES } from './cities';
 
 export const EVENT_TYPES = [
   { id: 'boda', label: 'Boda' },
